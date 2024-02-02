@@ -72,6 +72,8 @@ else
 LDFLAGS += -lrtRemote_s -lrtCore_s
 endif
 
+LDFLAGS +=  -lsecure_wrapper -lrdkconfig
+
 ifdef ENABLE_RDK_LOGGER
 CXXFLAGS += -DUSE_RDK_LOGGER
 LDFLAGS += -lrdkloggers -llog4c

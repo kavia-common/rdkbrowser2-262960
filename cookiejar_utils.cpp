@@ -18,7 +18,6 @@
 */
 #include "cookiejar_utils.h"
 #include "logger.h"
-
 #include <sstream>
 #include <iterator>
 #include <mutex>
@@ -27,6 +26,7 @@
 #include <zlib.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
+#include "rdkconfig.h"
 
 namespace CookieJarUtils
 {
@@ -210,23 +210,25 @@ if (r == 0)                                              \
 static inline bool loadKeyV3(const char* logPrefix, unsigned char *key, unsigned int keyLen)
 {
     // command in the binary.
-    std::string cmd = "/usr/bin/GetConfigFile cookie.jar stdout";
-    FILE *p = popen(cmd.c_str(), "r");
+    uint8_t *credBuf = NULL;
+    size_t credSize;
+    if(rdkconfig_get(&credBuf, &credSize, "cookie.jar") == RDKCONFIG_FAIL) {
+        RDK::log(RDK::ERROR_LEVEL, logPrefix, __FILE__, __LINE__, 0, "Failed to extract");
+        return false;
+    }
 
-    if(p)
+    if(credBuf != NULL )
     {
-        char buf[64];
         std::string s;
-        while(fgets(buf, sizeof(buf), p) != NULL)
-            s.append(buf);
-
-        pclose(p);
-
+        s.append(credBuf);
+        if (rdkconfig_free(&credBuf, credSize) == RDKCONFIG_FAIL) {
+            return false;
+        }
         s = fromBase64(s);
 
         if (s.size() == keyLen)
         {
-            memcpy(key, s.c_str(), keyLen);
+            memcpy(key, s.c_str(), keyLen);           
             return true;
         }
         else
